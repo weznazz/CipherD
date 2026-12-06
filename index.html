@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classical Cipher Visualizer</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --primary-border: #c7d2fe;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --code-bg: #0f172a;
+      --code-text: #f8fafc;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 1rem;
+    }
+
+    .container {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    main {
+      flex: 1;
+      padding: 1.5rem 1rem 2.5rem;
+    }
+
+    /* Cipher Tabs */
+    .cipher-tabs {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .cipher-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.55rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .cipher-tab:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .cipher-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: var(--shadow);
+    }
+
+    /* Overview Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .overview-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .overview-title h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .overview-title p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .badge strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Mode Switcher */
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .mode-tab {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.45rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .mode-tab.active {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    /* Accordion */
+    .accordion {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    .accordion-header {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .accordion-header:hover {
+      background: var(--surface-alt);
+    }
+
+    .accordion-arrow {
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+      transition: transform 0.2s ease;
+    }
+
+    .accordion.open .accordion-arrow {
+      transform: rotate(180deg);
+    }
+
+    .accordion-body {
+      display: none;
+      padding: 0 1.25rem 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .accordion.open .accordion-body {
+      display: block;
+      padding-top: 1rem;
+    }
+
+    /* Formulas & Examples */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 0.85rem;
+      margin: 0.9rem 0;
+    }
+
+    .box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+
+    .box-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      margin-bottom: 0.3rem;
+    }
+
+    .box-formula {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .muted-note {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.9rem;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .step-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    .step-num {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      font-size: 0.75rem;
+      font-weight: 700;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .bullet-list {
+      padding-left: 1.25rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    /* Code Block */
+    .code-wrapper {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 0.75rem;
+    }
+
+    .code-toolbar {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .lang-tabs {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .lang-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lang-tab.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--primary);
+    }
+
+    .btn-small {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-small:hover {
+      background: var(--surface-alt);
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    /* Lab & Form Controls */
+    .lab-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.2rem;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      padding: 0.38rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.9rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    textarea[readonly] {
+      background: var(--surface-alt);
+      font-weight: 600;
+    }
+
+    /* Alphabet Strip */
+    .alpha-strip-wrap {
+      overflow-x: auto;
+      margin-top: 0.75rem;
+    }
+
+    .alpha-strip {
+      display: grid;
+      grid-template-columns: repeat(26, minmax(24px, 1fr));
+      gap: 3px;
+      min-width: 640px;
+      text-align: center;
+      font-size: 0.74rem;
+    }
+
+    .alpha-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.1rem;
+    }
+
+    .alpha-cell .top { color: var(--text-subtle); font-weight: 600; }
+    .alpha-cell .bot { color: var(--primary); font-weight: 700; }
+
+    /* Playfair 5x5 Matrix */
+    .pf-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 38px);
+      gap: 5px;
+    }
+
+    .pf-cell {
+      width: 38px;
+      height: 38px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--primary);
+    }
+
+    /* Hill 2x2 Matrix */
+    .hill-grid {
+      display: inline-grid;
+      grid-template-columns: repeat(2, 68px);
+      gap: 6px;
+    }
+
+    .hill-grid input {
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Step Chips */
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-top: 0.4rem;
+    }
+
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.76rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .chip .out {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .chip .detail {
+      color: var(--text-subtle);
+      border-left: 1px solid var(--border);
+      padding-left: 0.35rem;
+    }
+
+    /* Frequency Chart */
+    .chart-wrap {
+      overflow-x: auto;
+      margin-top: 0.65rem;
+    }
+
+    .freq-chart {
+      display: grid;
+      grid-template-columns: repeat(26, minmax(22px, 1fr));
+      gap: 4px;
+      min-width: 640px;
+      height: 165px;
+      align-items: end;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 0.5rem 0.45rem;
+    }
+
+    .freq-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .freq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 118px;
+    }
+
+    .bar-cipher {
+      width: 7px;
+      background: var(--primary);
+      border-radius: 3px 3px 0 0;
+      transition: height 0.25s ease;
+    }
+
+    .bar-eng {
+      width: 7px;
+      background: #94a3b8;
+      border-radius: 3px 3px 0 0;
+    }
+
+    .freq-lbl {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Candidate List */
+    .candidate-list {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-top: 0.65rem;
+    }
+
+    .candidate-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .candidate-row:last-child {
+      border-bottom: none;
+    }
+
+    .candidate-row.best {
+      background: var(--success-soft);
+    }
+
+    .key-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.15rem 0.45rem;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+
+    .candidate-row.best .key-pill {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    /* Footer & Toast */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 1rem;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-subtle);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--text);
+      color: #fff;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="container">
+      <h1>Classical Cipher Visualizer</h1>
+      <p>Interactive Encryption, Decryption &amp; Cryptanalysis Tool</p>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Cipher Selector Tabs -->
+    <nav class="cipher-tabs" aria-label="Ciphers">
+      <button class="cipher-tab" data-cipher="caesar">Caesar</button>
+      <button class="cipher-tab" data-cipher="monoalphabetic">Monoalphabetic</button>
+      <button class="cipher-tab" data-cipher="affine">Affine</button>
+      <button class="cipher-tab" data-cipher="playfair">Playfair</button>
+      <button class="cipher-tab" data-cipher="hill">Hill</button>
+    </nav>
+
+    <!-- Cipher Overview Card -->
+    <section class="card">
+      <div class="overview-top">
+        <div class="overview-title">
+          <h2 id="cipher-name">Caesar Cipher</h2>
+          <p id="cipher-desc">The oldest and simplest substitution cipher — shift every letter by a fixed number.</p>
+        </div>
+        <div class="badges">
+          <span class="badge">Type: <strong id="meta-type">Substitution</strong></span>
+          <span class="badge">Key Space: <strong id="meta-keyspace" class="mono">25</strong></span>
+          <span class="badge">Historical Origin: <strong id="meta-origin">~58 BC</strong></span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="mode-tabs">
+        <button class="mode-tab" data-mode="tutorial">Tutorial</button>
+        <button class="mode-tab" data-mode="lab">Lab</button>
+        <button class="mode-tab" data-mode="cryptanalysis">Cryptanalysis</button>
+      </div>
+    </section>
+
+    <!-- Dynamic Mode Content -->
+    <div id="viewport"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    Classical Cipher Visualizer
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Copied to clipboard</div>
+
+  <script>
+    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const ENGLISH_FREQ = {
+      A: 8.17, B: 1.49, C: 2.78, D: 4.25, E: 12.70, F: 2.23, G: 2.02,
+      H: 6.09, I: 6.97, J: 0.15, K: 0.77, L: 4.03, M: 2.41, N: 6.75,
+      O: 7.51, P: 1.93, Q: 0.10, R: 5.99, S: 6.33, T: 9.06, U: 2.76,
+      V: 0.98, W: 2.36, X: 0.15, Y: 1.97, Z: 0.07
+    };
+
+    const CIPHERS = {
+      caesar: {
+        name: "Caesar Cipher",
+        desc: "The oldest and simplest substitution cipher — shift every letter by a fixed number.",
+        type: "Substitution",
+        keySpace: "25",
+        origin: "~58 BC",
+        whatTitle: "What is Caesar Cipher?",
+        whatText: "The Caesar Cipher is a monoalphabetic substitution cipher where each letter in the plaintext is shifted a fixed number of positions down the alphabet.",
+        encFormula: "E(x) = (x + k) mod 26",
+        decFormula: "D(x) = (x − k + 26) mod 26",
+        formulaNote: "Where x is the letter's position (A=0, B=1, … Z=25) and k is the shift key.",
+        exampleTitle: "Example (k = 3)",
+        examplePlain: "HELLO → H(7)+3=K, E(4)+3=H, L(11)+3=O, L(11)+3=O, O(14)+3=R",
+        exampleCipher: "KHOOR",
+        steps: [
+          "Convert each plaintext letter to its numeric value (A=0 … Z=25).",
+          "Add the key shift k to the number.",
+          "Take the result modulo 26 to wrap around the alphabet.",
+          "Convert back to a letter — that is the ciphertext letter.",
+          "Non-alphabetic characters (spaces, punctuation) are left unchanged."
+        ],
+        bruteForce: "With only 25 possible keys (k = 1 to 25), an attacker can test every shift and immediately recognize readable English.",
+        freqAnalysis: "In English, 'E' is the most common letter (~12.7%), followed by T, A, O, I, N. The most frequent ciphertext letter usually maps to 'E', revealing the shift k.",
+        weaknesses: [
+          "Tiny key space (only 25 keys) — trivially brutable.",
+          "Letter frequency distribution is preserved — statistical attacks always succeed.",
+          "No diffusion — discovering one letter mapping reveals the entire key."
+        ],
+        code: {
+          cpp: `// Caesar Cipher — C++17
+#include <iostream>
+#include <string>
+using namespace std;
+
+string caesarEncrypt(const string& text, int key) {
+    string result = text;
+    key = ((key % 26) + 26) % 26;
+    for (char& ch : result) {
+        if (isupper(ch)) ch = (char)(((ch - 'A' + key) % 26) + 'A');
+        else if (islower(ch)) ch = (char)(((ch - 'a' + key) % 26) + 'a');
+    }
+    return result;
+}
+
+string caesarDecrypt(const string& text, int key) {
+    return caesarEncrypt(text, 26 - key);
+}
+
+int main() {
+    string cipher = caesarEncrypt("Hello World", 3);
+    cout << "Cipher: " << cipher << "\\nDecrypted: " << caesarDecrypt(cipher, 3) << endl;
+    return 0;
+}`,
+          java: `// Caesar Cipher — Java
+public class CaesarCipher {
+    public static String encrypt(String text, int key) {
+        StringBuilder sb = new StringBuilder();
+        key = ((key % 26) + 26) % 26;
+        for (char ch : text.toCharArray()) {
+            if (Character.isUpperCase(ch))
+                sb.append((char) (((ch - 'A' + key) % 26) + 'A'));
+            else if (Character.isLowerCase(ch))
+                sb.append((char) (((ch - 'a' + key) % 26) + 'a'));
+            else
+                sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    public static String decrypt(String text, int key) {
+        return encrypt(text, 26 - (key % 26));
+    }
+
+    public static void main(String[] args) {
+        String c = encrypt("Hello World", 3);
+        System.out.println("Cipher: " + c + " | Decrypted: " + decrypt(c, 3));
+    }
+}`,
+          python: `# Caesar Cipher — Python 3
+def caesar_encrypt(text: str, key: int) -> str:
+    key %= 26
+    out = []
+    for ch in text:
+        if 'A' <= ch <= 'Z':
+            out.append(chr((ord(ch) - 65 + key) % 26 + 65))
+        elif 'a' <= ch <= 'z':
+            out.append(chr((ord(ch) - 97 + key) % 26 + 97))
+        else:
+            out.append(ch)
+    return ''.join(out)
+
+def caesar_decrypt(text: str, key: int) -> str:
+    return caesar_encrypt(text, 26 - (key % 26))
+
+c = caesar_encrypt("Hello World", 3)
+print("Cipher:", c, "| Decrypted:", caesar_decrypt(c, 3))`,
+          js: `// Caesar Cipher — JavaScript
+function caesarEncrypt(text, key) {
+  const shift = ((key % 26) + 26) % 26;
+  return text.replace(/[a-zA-Z]/g, (ch) => {
+    const base = ch <= 'Z' ? 65 : 97;
+    return String.fromCharCode(((ch.charCodeAt(0) - base + shift) % 26) + base);
+  });
+}
+
+function caesarDecrypt(text, key) {
+  return caesarEncrypt(text, 26 - (((key % 26) + 26) % 26));
+}
+
+const c = caesarEncrypt("Hello World", 3);
+console.log("Cipher:", c, "| Decrypted:", caesarDecrypt(c, 3));`
+        }
+      },
+
+      monoalphabetic: {
+        name: "Monoalphabetic Substitution Cipher",
+        desc: "Maps each plaintext letter to a unique, arbitrary ciphertext letter across a 26-letter permutation.",
+        type: "Substitution",
+        keySpace: "26! ≈ 4.03 × 10²⁶",
+        origin: "~9th Century AD",
+        whatTitle: "What is Monoalphabetic Substitution Cipher?",
+        whatText: "Instead of shifting all letters by a uniform offset, a Monoalphabetic Substitution Cipher uses an arbitrary permutation of the 26-letter alphabet as its secret key. Each plaintext letter always maps to the exact same ciphertext letter.",
+        encFormula: "E(x) = π(x)",
+        decFormula: "D(y) = π⁻¹(y)",
+        formulaNote: "Where π is a bijection of {A, B, …, Z} and π⁻¹ is its inverse substitution table.",
+        exampleTitle: "Example (Key: QWERTYUIOPASDFGHJKLZXCVBNM)",
+        examplePlain: "HELLO → H→I, E→T, L→S, L→S, O→G",
+        exampleCipher: "ITSSG",
+        steps: [
+          "Choose a 26-letter permutation key mapping A–Z to a shuffled A–Z.",
+          "For each plaintext letter, find its index (0–25) in the standard alphabet.",
+          "Replace it with the letter at that same index in the key permutation.",
+          "To decrypt, locate each ciphertext letter in the key and map back to A–Z.",
+          "Non-alphabetic characters remain unchanged."
+        ],
+        bruteForce: "With 26! ≈ 4 × 10²⁶ possible keys, exhaustive brute-force search is computationally infeasible.",
+        freqAnalysis: "Because each plaintext letter maps consistently to one ciphertext letter, single-letter frequencies (E, T, A, O), digrams (TH, HE), and doubled letters (LL, EE) leak key mappings directly.",
+        weaknesses: [
+          "Preserves single-letter frequency distribution of the plaintext language.",
+          "Common short words ('THE', 'AND') and repeated patterns allow rapid manual or automated solving.",
+          "Vulnerable to ciphertext-only statistical attacks."
+        ],
+        code: {
+          cpp: `// Monoalphabetic Cipher — C++17
+#include <iostream>
+#include <string>
+using namespace std;
+
+string monoEncrypt(const string& text, const string& key) {
+    string res = text;
+    for (char& ch : res) {
+        if (isupper(ch)) ch = toupper(key[ch - 'A']);
+        else if (islower(ch)) ch = tolower(key[ch - 'a']);
+    }
+    return res;
+}
+
+string monoDecrypt(const string& text, const string& key) {
+    string inv(26, 'A');
+    for (int i = 0; i < 26; ++i) inv[toupper(key[i]) - 'A'] = 'A' + i;
+    return monoEncrypt(text, inv);
+}
+
+int main() {
+    string key = "QWERTYUIOPASDFGHJKLZXCVBNM";
+    string c = monoEncrypt("Hello World", key);
+    cout << "Cipher: " << c << "\\nDecrypted: " << monoDecrypt(c, key) << endl;
+    return 0;
+}`,
+          java: `// Monoalphabetic Cipher — Java
+public class MonoalphabeticCipher {
+    public static String encrypt(String text, String key) {
+        StringBuilder sb = new StringBuilder();
+        key = key.toUpperCase();
+        for (char ch : text.toCharArray()) {
+            if (Character.isUpperCase(ch)) sb.append(key.charAt(ch - 'A'));
+            else if (Character.isLowerCase(ch)) sb.append(Character.toLowerCase(key.charAt(ch - 'a')));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    public static String decrypt(String text, String key) {
+        char[] inv = new char[26];
+        key = key.toUpperCase();
+        for (int i = 0; i < 26; i++) inv[key.charAt(i) - 'A'] = (char) ('A' + i);
+        return encrypt(text, new String(inv));
+    }
+
+    public static void main(String[] args) {
+        String key = "QWERTYUIOPASDFGHJKLZXCVBNM";
+        String c = encrypt("Hello World", key);
+        System.out.println("Cipher: " + c + " | Decrypted: " + decrypt(c, key));
+    }
+}`,
+          python: `# Monoalphabetic Cipher — Python 3
+def mono_encrypt(text: str, key: str) -> str:
+    key = key.upper()
+    out = []
+    for ch in text:
+        if ch.isupper(): out.append(key[ord(ch) - 65])
+        elif ch.islower(): out.append(key[ord(ch) - 97].lower())
+        else: out.append(ch)
+    return "".join(out)
+
+def mono_decrypt(text: str, key: str) -> str:
+    key = key.upper()
+    inv = [''] * 26
+    for i, kch in enumerate(key): inv[ord(kch) - 65] = chr(65 + i)
+    return mono_encrypt(text, "".join(inv))
+
+key = "QWERTYUIOPASDFGHJKLZXCVBNM"
+c = mono_encrypt("Hello World", key)
+print("Cipher:", c, "| Decrypted:", mono_decrypt(c, key))`,
+          js: `// Monoalphabetic Cipher — JavaScript
+function monoEncrypt(text, key) {
+  const k = key.toUpperCase();
+  return text.replace(/[a-zA-Z]/g, (ch) => {
+    const isUpper = ch <= 'Z';
+    const idx = ch.toUpperCase().charCodeAt(0) - 65;
+    return isUpper ? k[idx] : k[idx].toLowerCase();
+  });
+}
+
+function monoDecrypt(text, key) {
+  const k = key.toUpperCase();
+  const inv = Array(26);
+  for (let i = 0; i < 26; i++) inv[k.charCodeAt(i) - 65] = String.fromCharCode(65 + i);
+  return monoEncrypt(text, inv.join(''));
+}
+
+const key = "QWERTYUIOPASDFGHJKLZXCVBNM";
+const c = monoEncrypt("Hello World", key);
+console.log("Cipher:", c, "| Decrypted:", monoDecrypt(c, key));`
+        }
+      },
+
+      affine: {
+        name: "Affine Cipher",
+        desc: "Combines modular multiplication and addition using a linear function over Z₂₆.",
+        type: "Monoalphabetic Substitution",
+        keySpace: "312 (12 × 26)",
+        origin: "Classical Modular Arithmetic",
+        whatTitle: "What is Affine Cipher?",
+        whatText: "The Affine Cipher generalizes the Caesar Cipher by multiplying each plaintext letter value x by a coprime multiplier 'a' before adding a shift 'b' modulo 26. To ensure unique decryption, 'a' must satisfy gcd(a, 26) = 1.",
+        encFormula: "E(x) = (a·x + b) mod 26",
+        decFormula: "D(y) = a⁻¹ · (y − b + 26) mod 26",
+        formulaNote: "Where a ∈ {1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25}, b ∈ {0..25}, and a⁻¹ is the modular inverse of a mod 26.",
+        exampleTitle: "Example (a = 5, b = 8, a⁻¹ = 21)",
+        examplePlain: "HELLO → H(7):17(R), E(4):2(C), L(11):11(L), L(11):11(L), O(14):0(A)",
+        exampleCipher: "RCLLA",
+        steps: [
+          "Select key pair (a, b) such that gcd(a, 26) = 1 and 0 ≤ b ≤ 25.",
+          "Convert each plaintext letter to x ∈ {0..25}.",
+          "Compute E(x) = (a·x + b) mod 26 and map back to a letter.",
+          "For decryption, compute modular inverse a⁻¹ where (a · a⁻¹) ≡ 1 (mod 26).",
+          "Apply D(y) = a⁻¹ · (y − b) mod 26 to recover plaintext."
+        ],
+        bruteForce: "With 12 valid values for 'a' and 26 values for 'b', the total key space is 12 × 26 = 312 keys, which can be checked instantaneously.",
+        freqAnalysis: "Matching the top two most frequent ciphertext letters to 'E' (4) and 'T' (19) gives two linear congruences that solve directly for 'a' and 'b'.",
+        weaknesses: [
+          "Very small key space (312 keys) — trivially broken by brute force.",
+          "Preserves single-letter frequency distributions.",
+          "Known-plaintext attack requires only 2 distinct letters to solve for (a, b)."
+        ],
+        code: {
+          cpp: `// Affine Cipher — C++17
+#include <iostream>
+#include <string>
+using namespace std;
+
+int modInverse(int a, int m = 26) {
+    a = ((a % m) + m) % m;
+    for (int x = 1; x < m; ++x)
+        if ((a * x) % m == 1) return x;
+    return -1;
+}
+
+string affineEncrypt(const string& text, int a, int b) {
+    string res = text;
+    for (char& ch : res) {
+        if (isupper(ch)) ch = (char)(((a * (ch - 'A') + b) % 26 + 26) % 26 + 'A');
+        else if (islower(ch)) ch = (char)(((a * (ch - 'a') + b) % 26 + 26) % 26 + 'a');
+    }
+    return res;
+}
+
+string affineDecrypt(const string& text, int a, int b) {
+    int aInv = modInverse(a, 26);
+    string res = text;
+    for (char& ch : res) {
+        if (isupper(ch)) ch = (char)(((aInv * ((ch - 'A') - b + 26)) % 26 + 26) % 26 + 'A');
+        else if (islower(ch)) ch = (char)(((aInv * ((ch - 'a') - b + 26)) % 26 + 26) % 26 + 'a');
+    }
+    return res;
+}
+
+int main() {
+    string c = affineEncrypt("HELLO", 5, 8);
+    cout << "Cipher: " << c << "\\nDecrypted: " << affineDecrypt(c, 5, 8) << endl;
+    return 0;
+}`,
+          java: `// Affine Cipher — Java
+public class AffineCipher {
+    static int modInverse(int a, int m) {
+        a = ((a % m) + m) % m;
+        for (int x = 1; x < m; x++) if ((a * x) % m == 1) return x;
+        throw new IllegalArgumentException("a and 26 are not coprime");
+    }
+
+    public static String encrypt(String text, int a, int b) {
+        StringBuilder sb = new StringBuilder();
+        for (char ch : text.toCharArray()) {
+            if (Character.isUpperCase(ch))
+                sb.append((char) (((a * (ch - 'A') + b) % 26 + 26) % 26 + 'A'));
+            else if (Character.isLowerCase(ch))
+                sb.append((char) (((a * (ch - 'a') + b) % 26 + 26) % 26 + 'a'));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    public static String decrypt(String text, int a, int b) {
+        int aInv = modInverse(a, 26);
+        StringBuilder sb = new StringBuilder();
+        for (char ch : text.toCharArray()) {
+            if (Character.isUpperCase(ch))
+                sb.append((char) (((aInv * ((ch - 'A') - b + 26)) % 26 + 26) % 26 + 'A'));
+            else if (Character.isLowerCase(ch))
+                sb.append((char) (((aInv * ((ch - 'a') - b + 26)) % 26 + 26) % 26 + 'a'));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        String c = encrypt("HELLO", 5, 8);
+        System.out.println("Cipher: " + c + " | Decrypted: " + decrypt(c, 5, 8));
+    }
+}`,
+          python: `# Affine Cipher — Python 3
+def affine_encrypt(text: str, a: int, b: int) -> str:
+    res = []
+    for ch in text:
+        if ch.isupper(): res.append(chr((a * (ord(ch) - 65) + b) % 26 + 65))
+        elif ch.islower(): res.append(chr((a * (ord(ch) - 97) + b) % 26 + 97))
+        else: res.append(ch)
+    return "".join(res)
+
+def affine_decrypt(text: str, a: int, b: int) -> str:
+    a_inv = pow(a, -1, 26)
+    res = []
+    for ch in text:
+        if ch.isupper(): res.append(chr((a_inv * ((ord(ch) - 65) - b)) % 26 + 65))
+        elif ch.islower(): res.append(chr((a_inv * ((ord(ch) - 97) - b)) % 26 + 97))
+        else: res.append(ch)
+    return "".join(res)
+
+c = affine_encrypt("HELLO", 5, 8)
+print("Cipher:", c, "| Decrypted:", affine_decrypt(c, 5, 8))`,
+          js: `// Affine Cipher — JavaScript
+function modInverse(a, m = 26) {
+  a = ((a % m) + m) % m;
+  for (let x = 1; x < m; x++) if ((a * x) % m === 1) return x;
+  return null;
+}
+
+function affineEncrypt(text, a, b) {
+  return text.replace(/[a-zA-Z]/g, (ch) => {
+    const base = ch <= 'Z' ? 65 : 97;
+    const x = ch.charCodeAt(0) - base;
+    return String.fromCharCode((((a * x + b) % 26) + 26) % 26 + base);
+  });
+}
+
+function affineDecrypt(text, a, b) {
+  const aInv = modInverse(a, 26);
+  return text.replace(/[a-zA-Z]/g, (ch) => {
+    const base = ch <= 'Z' ? 65 : 97;
+    const y = ch.charCodeAt(0) - base;
+    return String.fromCharCode((((aInv * (y - b)) % 26) + 26) % 26 + base);
+  });
+}
+
+const c = affineEncrypt("HELLO", 5, 8);
+console.log("Cipher:", c, "| Decrypted:", affineDecrypt(c, 5, 8));`
+        }
+      },
+
+      playfair: {
+        name: "Playfair Cipher",
+        desc: "A digraph substitution cipher that encrypts pairs of letters using a 5×5 key matrix.",
+        type: "Polygraphic (Digraph)",
+        keySpace: "25! ≈ 1.55 × 10²⁵",
+        origin: "1854",
+        whatTitle: "What is Playfair Cipher?",
+        whatText: "The Playfair Cipher encrypts pairs of letters (digraphs) rather than single letters. It builds a 5×5 grid of letters from a keyword (merging I and J into one cell) and applies geometric rules on rows, columns, and rectangles.",
+        encFormula: "Row: (r, (c+1)%5) | Col: ((r+1)%5, c) | Rect: (r₁,c₂),(r₂,c₁)",
+        decFormula: "Row: (r, (c+4)%5) | Col: ((r+4)%5, c) | Rect: (r₁,c₂),(r₂,c₁)",
+        formulaNote: "Duplicate letters inside a pair are separated by 'X', and odd-length messages are padded with 'X'.",
+        exampleTitle: "Example (Keyword: MONARCHY)",
+        examplePlain: "INSTRUMENTS → IN ST RU ME NT SZ",
+        exampleCipher: "GATLMZCLRQXA",
+        steps: [
+          "Construct a 5×5 matrix using unique keyword letters (J→I) followed by remaining letters A–Z.",
+          "Prepare plaintext: replace J with I, insert 'X' between duplicate letters in a pair, and pad trailing odd letter with 'X'.",
+          "If both letters are in the same row, replace each with the letter to its right (wrapping around).",
+          "If both letters are in the same column, replace each with the letter below (wrapping around).",
+          "Otherwise, form a rectangle and replace each letter with the one in its own row and the other's column."
+        ],
+        bruteForce: "With 25! possible 5×5 grids, direct brute force is impractical, though dictionary keyword attacks are fast.",
+        freqAnalysis: "Single-letter frequency analysis is defeated because a letter maps to different ciphertext letters depending on its neighbor. However, digraph frequency analysis breaks it with ~200+ characters.",
+        weaknesses: [
+          "Digraph reversibility: if AB encrypts to XY, then BA encrypts to YX.",
+          "A letter never encrypts to itself.",
+          "Vulnerable to digraph frequency analysis and hill-climbing algorithms."
+        ],
+        code: {
+          cpp: `// Playfair Cipher — C++17
+#include <iostream>
+#include <string>
+#include <utility>
+using namespace std;
+
+pair<int,int> findPos(char grid[5][5], char ch) {
+    if (ch == 'J') ch = 'I';
+    for (int r = 0; r < 5; ++r)
+        for (int c = 0; c < 5; ++c)
+            if (grid[r][c] == ch) return {r, c};
+    return {0, 0};
+}
+
+string playfair(string text, string key, bool encrypt = true) {
+    char grid[5][5];
+    bool used[26] = {false};
+    used['J' - 'A'] = true;
+    string seq;
+    for (char ch : key + "ABCDEFGHIKLMNOPQRSTUVWXYZ") {
+        ch = toupper(ch);
+        if (ch == 'J') ch = 'I';
+        if (isalpha(ch) && !used[ch - 'A']) { used[ch - 'A'] = true; seq += ch; }
+    }
+    for (int i = 0; i < 25; ++i) grid[i / 5][i % 5] = seq[i];
+
+    string clean;
+    for (char ch : text) if (isalpha(ch)) clean += (toupper(ch) == 'J' ? 'I' : toupper(ch));
+    string pairs;
+    for (size_t i = 0; i < clean.size(); ) {
+        char a = clean[i];
+        char b = (i + 1 < clean.size()) ? clean[i + 1] : 'X';
+        if (a == b) { pairs += a; pairs += 'X'; i += 1; }
+        else { pairs += a; pairs += b; i += 2; }
+    }
+    int shift = encrypt ? 1 : 4;
+    string out;
+    for (size_t i = 0; i < pairs.size(); i += 2) {
+        auto [r1, c1] = findPos(grid, pairs[i]);
+        auto [r2, c2] = findPos(grid, pairs[i + 1]);
+        if (r1 == r2) { out += grid[r1][(c1 + shift) % 5]; out += grid[r2][(c2 + shift) % 5]; }
+        else if (c1 == c2) { out += grid[(r1 + shift) % 5][c1]; out += grid[(r2 + shift) % 5][c2]; }
+        else { out += grid[r1][c2]; out += grid[r2][c1]; }
+    }
+    return out;
+}
+
+int main() {
+    string c = playfair("INSTRUMENTS", "MONARCHY", true);
+    cout << "Cipher: " << c << "\\nDecrypted: " << playfair(c, "MONARCHY", false) << endl;
+    return 0;
+}`,
+          java: `// Playfair Cipher — Java
+public class PlayfairCipher {
+    static char[][] buildGrid(String key) {
+        boolean[] used = new boolean[26];
+        used['J' - 'A'] = true;
+        StringBuilder sb = new StringBuilder();
+        for (char ch : (key + "ABCDEFGHIKLMNOPQRSTUVWXYZ").toUpperCase().toCharArray()) {
+            if (ch == 'J') ch = 'I';
+            if (ch >= 'A' && ch <= 'Z' && !used[ch - 'A']) { used[ch - 'A'] = true; sb.append(ch); }
+        }
+        char[][] grid = new char[5][5];
+        for (int i = 0; i < 25; i++) grid[i / 5][i % 5] = sb.charAt(i);
+        return grid;
+    }
+
+    static int[] pos(char[][] g, char ch) {
+        for (int r = 0; r < 5; r++)
+            for (int c = 0; c < 5; c++)
+                if (g[r][c] == ch) return new int[]{r, c};
+        return new int[]{0, 0};
+    }
+
+    public static String process(String text, String key, boolean enc) {
+        char[][] g = buildGrid(key);
+        String clean = text.toUpperCase().replace("J", "I").replaceAll("[^A-Z]", "");
+        StringBuilder pairs = new StringBuilder();
+        for (int i = 0; i < clean.length(); ) {
+            char a = clean.charAt(i);
+            char b = (i + 1 < clean.length()) ? clean.charAt(i + 1) : 'X';
+            if (a == b) { pairs.append(a).append('X'); i++; }
+            else { pairs.append(a).append(b); i += 2; }
+        }
+        int s = enc ? 1 : 4;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < pairs.length(); i += 2) {
+            int[] p1 = pos(g, pairs.charAt(i)), p2 = pos(g, pairs.charAt(i + 1));
+            if (p1[0] == p2[0]) out.append(g[p1[0]][(p1[1]+s)%5]).append(g[p2[0]][(p2[1]+s)%5]);
+            else if (p1[1] == p2[1]) out.append(g[(p1[0]+s)%5][p1[1]]).append(g[(p2[0]+s)%5][p2[1]]);
+            else out.append(g[p1[0]][p2[1]]).append(g[p2[0]][p1[1]]);
+        }
+        return out.toString();
+    }
+
+    public static void main(String[] args) {
+        String c = process("INSTRUMENTS", "MONARCHY", true);
+        System.out.println("Cipher: " + c + " | Decrypted: " + process(c, "MONARCHY", false));
+    }
+}`,
+          python: `# Playfair Cipher — Python 3
+def build_grid(key: str):
+    seen = {'J'}
+    seq = []
+    for ch in (key + "ABCDEFGHIKLMNOPQRSTUVWXYZ").upper():
+        ch = 'I' if ch == 'J' else ch
+        if 'A' <= ch <= 'Z' and ch not in seen:
+            seen.add(ch); seq.append(ch)
+    return [seq[i*5:(i+1)*5] for i in range(5)]
+
+def playfair(text: str, key: str, encrypt: bool = True) -> str:
+    grid = build_grid(key)
+    pos = {grid[r][c]: (r, c) for r in range(5) for c in range(5)}
+    clean = [('I' if c == 'J' else c) for c in text.upper() if 'A' <= c <= 'Z']
+    pairs, i = [], 0
+    while i < len(clean):
+        a = clean[i]
+        b = clean[i+1] if i+1 < len(clean) else 'X'
+        if a == b: pairs.append((a, 'X')); i += 1
+        else: pairs.append((a, b)); i += 2
+    s = 1 if encrypt else 4
+    out = []
+    for a, b in pairs:
+        r1, c1 = pos[a]; r2, c2 = pos[b]
+        if r1 == r2: out.extend([grid[r1][(c1+s)%5], grid[r2][(c2+s)%5]])
+        elif c1 == c2: out.extend([grid[(r1+s)%5][c1], grid[(r2+s)%5][c2]])
+        else: out.extend([grid[r1][c2], grid[r2][c1]])
+    return "".join(out)
+
+c = playfair("INSTRUMENTS", "MONARCHY", True)
+print("Cipher:", c, "| Decrypted:", playfair(c, "MONARCHY", False))`,
+          js: `// Playfair Cipher — JavaScript
+function playfair(text, key, encrypt = true) {
+  const seen = new Set(['J']);
+  const seq = [];
+  for (let ch of (key + "ABCDEFGHIKLMNOPQRSTUVWXYZ").toUpperCase()) {
+    if (ch === 'J') ch = 'I';
+    if (ch >= 'A' && ch <= 'Z' && !seen.has(ch)) { seen.add(ch); seq.push(ch); }
+  }
+  const grid = Array.from({ length: 5 }, (_, r) => seq.slice(r * 5, r * 5 + 5));
+  const pos = {};
+  grid.forEach((row, r) => row.forEach((ch, c) => (pos[ch] = [r, c])));
+
+  const clean = text.toUpperCase().replace(/J/g, 'I').replace(/[^A-Z]/g, '');
+  const pairs = [];
+  for (let i = 0; i < clean.length; ) {
+    const a = clean[i], b = clean[i + 1] || 'X';
+    if (a === b) { pairs.push([a, 'X']); i += 1; }
+    else { pairs.push([a, b]); i += 2; }
+  }
+  const s = encrypt ? 1 : 4;
+  return pairs.map(([a, b]) => {
+    const [r1, c1] = pos[a], [r2, c2] = pos[b];
+    if (r1 === r2) return grid[r1][(c1 + s) % 5] + grid[r2][(c2 + s) % 5];
+    if (c1 === c2) return grid[(r1 + s) % 5][c1] + grid[(r2 + s) % 5][c2];
+    return grid[r1][c2] + grid[r2][c1];
+  }).join('');
+}
+
+const c = playfair("INSTRUMENTS", "MONARCHY", true);
+console.log("Cipher:", c, "| Decrypted:", playfair(c, "MONARCHY", false));`
+        }
+      },
+
+      hill: {
+        name: "Hill Cipher",
+        desc: "A polygraphic cipher based on linear algebra — multiplies plaintext vectors by an invertible matrix mod 26.",
+        type: "Polygraphic Linear Algebra",
+        keySpace: "157,248 (2×2 over Z₂₆)",
+        origin: "1929",
+        whatTitle: "What is Hill Cipher?",
+        whatText: "The Hill Cipher operates on blocks of n letters simultaneously using linear algebra. Plaintext blocks are treated as column vectors and multiplied by an invertible n×n key matrix K modulo 26.",
+        encFormula: "C = (K · P) mod 26",
+        decFormula: "P = (K⁻¹ · C) mod 26",
+        formulaNote: "K must be invertible modulo 26: gcd(det(K), 26) = 1.",
+        exampleTitle: "Example (2×2 Key K = [[3, 3], [2, 5]], det = 9)",
+        examplePlain: "HELP → [H(7),E(4)]→[7,11] (HL), [L(11),P(15)]→[18,19] (ST)",
+        exampleCipher: "HLST",
+        steps: [
+          "Choose an n×n key matrix K whose determinant satisfies gcd(det(K), 26) = 1.",
+          "Group plaintext letters into vectors P of size n (pad with 'X' if needed).",
+          "Multiply each vector by matrix K modulo 26: C = (K · P) mod 26.",
+          "To decrypt, compute K⁻¹ = det(K)⁻¹ · adj(K) mod 26.",
+          "Multiply ciphertext vectors by K⁻¹ mod 26 to recover the plaintext."
+        ],
+        bruteForce: "A 2×2 matrix over Z₂₆ has 157,248 invertible keys; larger dimensions (such as 3×3) make exhaustive search infeasible.",
+        freqAnalysis: "Completely hides single-letter frequencies because each ciphertext character depends on multiple plaintext characters simultaneously.",
+        weaknesses: [
+          "Vulnerable to Known-Plaintext Attack (KPA): n² linearly independent plaintext-ciphertext pairs let an attacker solve K = C · P⁻¹ mod 26.",
+          "Purely linear transformation over Z₂₆ with no non-linear confusion."
+        ],
+        code: {
+          cpp: `// 2x2 Hill Cipher — C++17
+#include <iostream>
+#include <string>
+#include <array>
+using namespace std;
+
+int modInv(int a, int m = 26) {
+    a = ((a % m) + m) % m;
+    for (int x = 1; x < m; ++x) if ((a * x) % m == 1) return x;
+    return -1;
+}
+
+string hillProcess(string text, array<array<int,2>,2> K, bool encrypt = true) {
+    if (!encrypt) {
+        int det = ((K[0][0]*K[1][1] - K[0][1]*K[1][0]) % 26 + 26) % 26;
+        int dInv = modInv(det, 26);
+        K = {{
+            { (dInv * K[1][1]) % 26, (dInv * (-K[0][1] + 26)) % 26 },
+            { (dInv * (-K[1][0] + 26)) % 26, (dInv * K[0][0]) % 26 }
+        }};
+    }
+    string clean;
+    for (char ch : text) if (isalpha(ch)) clean += toupper(ch);
+    if (clean.size() % 2 != 0) clean += 'X';
+    string out;
+    for (size_t i = 0; i < clean.size(); i += 2) {
+        int p0 = clean[i] - 'A', p1 = clean[i+1] - 'A';
+        out += char(((K[0][0]*p0 + K[0][1]*p1) % 26 + 26) % 26 + 'A');
+        out += char(((K[1][0]*p0 + K[1][1]*p1) % 26 + 26) % 26 + 'A');
+    }
+    return out;
+}
+
+int main() {
+    array<array<int,2>,2> K = {{{3, 3}, {2, 5}}};
+    string c = hillProcess("HELP", K, true);
+    cout << "Cipher: " << c << "\\nDecrypted: " << hillProcess(c, K, false) << endl;
+    return 0;
+}`,
+          java: `// 2x2 Hill Cipher — Java
+public class HillCipher {
+    static int modInv(int a) {
+        a = ((a % 26) + 26) % 26;
+        for (int x = 1; x < 26; x++) if ((a * x) % 26 == 1) return x;
+        throw new IllegalArgumentException("Matrix not invertible mod 26");
+    }
+
+    public static String process(String text, int[][] K, boolean enc) {
+        int[][] M = K;
+        if (!enc) {
+            int det = ((K[0][0]*K[1][1] - K[0][1]*K[1][0]) % 26 + 26) % 26;
+            int dInv = modInv(det);
+            M = new int[][]{
+                {(dInv * K[1][1]) % 26, (dInv * (-K[0][1] + 26)) % 26},
+                {(dInv * (-K[1][0] + 26)) % 26, (dInv * K[0][0]) % 26}
+            };
+        }
+        String clean = text.toUpperCase().replaceAll("[^A-Z]", "");
+        if (clean.length() % 2 != 0) clean += "X";
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < clean.length(); i += 2) {
+            int p0 = clean.charAt(i) - 'A', p1 = clean.charAt(i+1) - 'A';
+            out.append((char)(((M[0][0]*p0 + M[0][1]*p1) % 26 + 26) % 26 + 'A'));
+            out.append((char)(((M[1][0]*p0 + M[1][1]*p1) % 26 + 26) % 26 + 'A'));
+        }
+        return out.toString();
+    }
+
+    public static void main(String[] args) {
+        int[][] K = {{3, 3}, {2, 5}};
+        String c = process("HELP", K, true);
+        System.out.println("Cipher: " + c + " | Decrypted: " + process(c, K, false));
+    }
+}`,
+          python: `# 2x2 Hill Cipher — Python 3
+def hill_process(text: str, K: list[list[int]], encrypt: bool = True) -> str:
+    if not encrypt:
+        det = (K[0][0]*K[1][1] - K[0][1]*K[1][0]) % 26
+        d_inv = pow(det, -1, 26)
+        K = [
+            [(d_inv * K[1][1]) % 26, (d_inv * -K[0][1]) % 26],
+            [(d_inv * -K[1][0]) % 26, (d_inv * K[0][0]) % 26]
+        ]
+    clean = [c for c in text.upper() if 'A' <= c <= 'Z']
+    if len(clean) % 2 == 1: clean.append('X')
+    out = []
+    for i in range(0, len(clean), 2):
+        p0, p1 = ord(clean[i]) - 65, ord(clean[i+1]) - 65
+        out.append(chr((K[0][0]*p0 + K[0][1]*p1) % 26 + 65))
+        out.append(chr((K[1][0]*p0 + K[1][1]*p1) % 26 + 65))
+    return "".join(out)
+
+K = [[3, 3], [2, 5]]
+c = hill_process("HELP", K, True)
+print("Cipher:", c, "| Decrypted:", hill_process(c, K, False))`,
+          js: `// 2x2 Hill Cipher — JavaScript
+function modInv(a, m = 26) {
+  a = ((a % m) + m) % m;
+  for (let x = 1; x < m; x++) if ((a * x) % m === 1) return x;
+  return null;
+}
+
+function hillProcess(text, K, encrypt = true) {
+  let M = K;
+  if (!encrypt) {
+    const det = (((K[0][0]*K[1][1] - K[0][1]*K[1][0]) % 26) + 26) % 26;
+    const dInv = modInv(det, 26);
+    M = [
+      [((dInv * K[1][1]) % 26 + 26) % 26, ((dInv * -K[0][1]) % 26 + 26) % 26],
+      [((dInv * -K[1][0]) % 26 + 26) % 26, ((dInv * K[0][0]) % 26 + 26) % 26]
+    ];
+  }
+  let clean = text.toUpperCase().replace(/[^A-Z]/g, '');
+  if (clean.length % 2 !== 0) clean += 'X';
+  let out = '';
+  for (let i = 0; i < clean.length; i += 2) {
+    const p0 = clean.charCodeAt(i) - 65, p1 = clean.charCodeAt(i + 1) - 65;
+    out += String.fromCharCode((((M[0][0]*p0 + M[0][1]*p1) % 26) + 26) % 26 + 65);
+    out += String.fromCharCode((((M[1][0]*p0 + M[1][1]*p1) % 26) + 26) % 26 + 65);
+  }
+  return out;
+}
+
+const K = [[3, 3], [2, 5]];
+const c = hillProcess("HELP", K, true);
+console.log("Cipher:", c, "| Decrypted:", hillProcess(c, K, false));`
+        }
+      }
+    };
+
+    const state = {
+      activeCipher: 'caesar',
+      activeMode: 'tutorial',
+      activeLang: 'cpp',
+      accordions: { what: true, steps: true, crypt: true, code: true },
+      lab: {
+        direction: 'encrypt',
+        text: 'HELLO WORLD',
+        caesarKey: 3,
+        monoKey: 'QWERTYUIOPASDFGHJKLZXCVBNM',
+        affineA: 5,
+        affineB: 8,
+        playfairKey: 'MONARCHY',
+        hillK: [[3, 3], [2, 5]]
+      },
+      crypt: {
+        ciphertext: 'WKH TXLFN EURZQ IRA MXPSV RYHU WKH ODCB GRJ'
+      }
+    };
+
+    function gcd(a, b) {
+      a = Math.abs(a); b = Math.abs(b);
+      while (b) { [a, b] = [b, a % b]; }
+      return a;
+    }
+
+    function modInverse(a, m = 26) {
+      a = ((a % m) + m) % m;
+      for (let x = 1; x < m; x++) if ((a * x) % m === 1) return x;
+      return null;
+    }
+
+    function runCaesar(text, key, encrypt = true) {
+      const k = ((key % 26) + 26) % 26;
+      const shift = encrypt ? k : (26 - k) % 26;
+      const steps = [];
+      let output = '';
+      for (const ch of text) {
+        if (/[a-zA-Z]/.test(ch)) {
+          const isUpper = ch <= 'Z';
+          const base = isUpper ? 65 : 97;
+          const x = ch.charCodeAt(0) - base;
+          const y = (x + shift) % 26;
+          const outCh = String.fromCharCode(y + base);
+          output += outCh;
+          steps.push({
+            inChar: ch,
+            outChar: outCh,
+            detail: encrypt
+              ? `${ch.toUpperCase()}(${x})+${k}≡${y}`
+              : `${ch.toUpperCase()}(${x})−${k}≡${y}`
+          });
+        } else {
+          output += ch;
+        }
+      }
+      return { output, steps };
+    }
+
+    function normalizeMonoKey(raw) {
+      const seen = new Set();
+      let clean = '';
+      for (const ch of (raw + ALPHABET).toUpperCase()) {
+        if (ch >= 'A' && ch <= 'Z' && !seen.has(ch)) {
+          seen.add(ch);
+          clean += ch;
+        }
+      }
+      return clean.slice(0, 26);
+    }
+
+    function runMono(text, rawKey, encrypt = true) {
+      const key = normalizeMonoKey(rawKey);
+      const inv = Array(26);
+      for (let i = 0; i < 26; i++) inv[key.charCodeAt(i) - 65] = ALPHABET[i];
+      const mapStr = encrypt ? key : inv.join('');
+      const steps = [];
+      let output = '';
+      for (const ch of text) {
+        if (/[a-zA-Z]/.test(ch)) {
+          const isUpper = ch <= 'Z';
+          const idx = ch.toUpperCase().charCodeAt(0) - 65;
+          const mapped = mapStr[idx];
+          const outCh = isUpper ? mapped : mapped.toLowerCase();
+          output += outCh;
+          steps.push({ inChar: ch, outChar: outCh, detail: `${ch.toUpperCase()}→${mapped}` });
+        } else {
+          output += ch;
+        }
+      }
+      return { output, steps, cleanKey: key };
+    }
+
+    function runAffine(text, a, b, encrypt = true) {
+      const aInv = modInverse(a, 26);
+      if (!aInv) return { output: 'Invalid key: gcd(a, 26) must equal 1', steps: [], error: true };
+      const bNorm = ((b % 26) + 26) % 26;
+      const steps = [];
+      let output = '';
+      for (const ch of text) {
+        if (/[a-zA-Z]/.test(ch)) {
+          const isUpper = ch <= 'Z';
+          const base = isUpper ? 65 : 97;
+          const x = ch.charCodeAt(0) - base;
+          const y = encrypt
+            ? (((a * x + bNorm) % 26) + 26) % 26
+            : (((aInv * (x - bNorm)) % 26) + 26) % 26;
+          const outCh = String.fromCharCode(y + base);
+          output += outCh;
+          steps.push({
+            inChar: ch,
+            outChar: outCh,
+            detail: encrypt ? `(${a}·${x}+${bNorm})%26=${y}` : `${aInv}·(${x}−${bNorm})%26=${y}`
+          });
+        } else {
+          output += ch;
+        }
+      }
+      return { output, steps, aInv };
+    }
+
+    function buildPlayfairGrid(keyword) {
+      const seen = new Set(['J']);
+      const seq = [];
+      for (let ch of (keyword + "ABCDEFGHIKLMNOPQRSTUVWXYZ").toUpperCase()) {
+        if (ch === 'J') ch = 'I';
+        if (ch >= 'A' && ch <= 'Z' && !seen.has(ch)) {
+          seen.add(ch);
+          seq.push(ch);
+        }
+      }
+      return Array.from({ length: 5 }, (_, r) => seq.slice(r * 5, r * 5 + 5));
+    }
+
+    function runPlayfair(text, keyword, encrypt = true) {
+      const grid = buildPlayfairGrid(keyword);
+      const pos = {};
+      grid.forEach((row, r) => row.forEach((ch, c) => (pos[ch] = [r, c])));
+      const clean = text.toUpperCase().replace(/J/g, 'I').replace(/[^A-Z]/g, '');
+      const pairs = [];
+      for (let i = 0; i < clean.length; ) {
+        const a = clean[i];
+        const b = clean[i + 1] || 'X';
+        if (a === b) { pairs.push([a, 'X']); i += 1; }
+        else { pairs.push([a, b]); i += 2; }
+      }
+      const s = encrypt ? 1 : 4;
+      const steps = [];
+      let output = '';
+      for (const [a, b] of pairs) {
+        const [r1, c1] = pos[a], [r2, c2] = pos[b];
+        let o1, o2, rule;
+        if (r1 === r2) {
+          o1 = grid[r1][(c1 + s) % 5]; o2 = grid[r2][(c2 + s) % 5]; rule = 'Row';
+        } else if (c1 === c2) {
+          o1 = grid[(r1 + s) % 5][c1]; o2 = grid[(r2 + s) % 5][c2]; rule = 'Col';
+        } else {
+          o1 = grid[r1][c2]; o2 = grid[r2][c1]; rule = 'Rect';
+        }
+        output += o1 + o2;
+        steps.push({ inChar: a + b, outChar: o1 + o2, detail: rule });
+      }
+      return { output, steps, grid };
+    }
+
+    function runHill(text, K, encrypt = true) {
+      const detRaw = K[0][0] * K[1][1] - K[0][1] * K[1][0];
+      const det = ((detRaw % 26) + 26) % 26;
+      const dInv = modInverse(det, 26);
+      if (dInv === null) {
+        return { output: `Matrix not invertible mod 26 (det = ${det})`, steps: [], det, dInv: null, error: true };
+      }
+      const M = encrypt
+        ? K
+        : [
+            [((dInv * K[1][1]) % 26 + 26) % 26, ((dInv * -K[0][1]) % 26 + 26) % 26],
+            [((dInv * -K[1][0]) % 26 + 26) % 26, ((dInv * K[0][0]) % 26 + 26) % 26]
+          ];
+      let clean = text.toUpperCase().replace(/[^A-Z]/g, '');
+      if (clean.length % 2 !== 0) clean += 'X';
+      const steps = [];
+      let output = '';
+      for (let i = 0; i < clean.length; i += 2) {
+        const p0 = clean.charCodeAt(i) - 65, p1 = clean.charCodeAt(i + 1) - 65;
+        const c0 = (((M[0][0] * p0 + M[0][1] * p1) % 26) + 26) % 26;
+        const c1 = (((M[1][0] * p0 + M[1][1] * p1) % 26) + 26) % 26;
+        const o0 = String.fromCharCode(c0 + 65), o1 = String.fromCharCode(c1 + 65);
+        output += o0 + o1;
+        steps.push({ inChar: clean[i] + clean[i + 1], outChar: o0 + o1, detail: `[${p0},${p1}]→[${c0},${c1}]` });
+      }
+      return { output, steps, det, dInv };
+    }
+
+    function englishChiSquared(text) {
+      const clean = text.toUpperCase().replace(/[^A-Z]/g, '');
+      const n = clean.length;
+      if (n === 0) return Infinity;
+      const counts = {};
+      for (const ch of clean) counts[ch] = (counts[ch] || 0) + 1;
+      let chi2 = 0;
+      for (const ch of ALPHABET) {
+        const obs = counts[ch] || 0;
+        const exp = (ENGLISH_FREQ[ch] / 100) * n;
+        chi2 += Math.pow(obs - exp, 2) / exp;
+      }
+      return chi2;
+    }
+
+    function frequencyAttackMono(ct) {
+      const clean = ct.toUpperCase().replace(/[^A-Z]/g, '');
+      const counts = {};
+      for (const ch of ALPHABET) counts[ch] = 0;
+      for (const ch of clean) counts[ch]++;
+      const cipherSorted = ALPHABET.split('').sort((a, b) => counts[b] - counts[a]);
+      const engSorted = ALPHABET.split('').sort((a, b) => ENGLISH_FREQ[b] - ENGLISH_FREQ[a]);
+      const map = {};
+      cipherSorted.forEach((cCh, idx) => { map[cCh] = engSorted[idx]; });
+      const guess = ct.replace(/[a-zA-Z]/g, (ch) => {
+        const isUpper = ch <= 'Z';
+        const m = map[ch.toUpperCase()] || ch;
+        return isUpper ? m : m.toLowerCase();
+      });
+      return { guess, map };
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard');
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function esc(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderTutorial() {
+      const d = CIPHERS[state.activeCipher];
+      const a = state.accordions;
+      return `
+        <div class="accordion ${a.what ? 'open' : ''}">
+          <button class="accordion-header" onclick="toggleAcc('what')">
+            <span>${d.whatTitle}</span>
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-body">
+            <p>${d.whatText}</p>
+            <div class="grid-2">
+              <div class="box">
+                <div class="box-label">Encryption Formula</div>
+                <div class="box-formula mono">${d.encFormula}</div>
+              </div>
+              <div class="box">
+                <div class="box-label">Decryption Formula</div>
+                <div class="box-formula mono">${d.decFormula}</div>
+              </div>
+            </div>
+            <p class="muted-note">${d.formulaNote}</p>
+            <div class="box">
+              <div class="box-label">${d.exampleTitle}</div>
+              <div class="mono" style="font-size:0.85rem;">Plain: &nbsp;${d.examplePlain}</div>
+              <div class="mono" style="font-size:0.85rem; color:var(--success); font-weight:700; margin-top:4px;">Cipher: ${d.exampleCipher}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion ${a.steps ? 'open' : ''}">
+          <button class="accordion-header" onclick="toggleAcc('steps')">
+            <span>How It Works — Step by Step</span>
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-body">
+            <ul class="step-list">
+              ${d.steps.map((s, i) => `
+                <li>
+                  <span class="step-num">${i + 1}</span>
+                  <span>${s}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        </div>
+
+        <div class="accordion ${a.crypt ? 'open' : ''}">
+          <button class="accordion-header" onclick="toggleAcc('crypt')">
+            <span>Cryptanalysis &amp; Weaknesses</span>
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-body">
+            <div class="grid-2" style="margin-top:0;">
+              <div class="box">
+                <div class="box-label">Brute Force Attack</div>
+                <p style="font-size:0.88rem; color:var(--text-muted);">${d.bruteForce}</p>
+              </div>
+              <div class="box">
+                <div class="box-label">Frequency Analysis</div>
+                <p style="font-size:0.88rem; color:var(--text-muted);">${d.freqAnalysis}</p>
+              </div>
+            </div>
+            <div class="box">
+              <div class="box-label">Key Weaknesses</div>
+              <ul class="bullet-list">
+                ${d.weaknesses.map(w => `<li>${w}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion ${a.code ? 'open' : ''}">
+          <button class="accordion-header" onclick="toggleAcc('code')">
+            <span>Code Implementation (C++, Java, Python, JavaScript)</span>
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-body">
+            <div class="code-wrapper">
+              <div class="code-toolbar">
+                <div class="lang-tabs">
+                  ${[
+                    { id: 'cpp', label: 'C++' },
+                    { id: 'java', label: 'Java' },
+                    { id: 'python', label: 'Python' },
+                    { id: 'js', label: 'JavaScript' }
+                  ].map(l => `
+                    <button class="lang-tab ${state.activeLang === l.id ? 'active' : ''}" onclick="setLang('${l.id}')">${l.label}</button>
+                  `).join('')}
+                </div>
+                <button class="btn-small" onclick="copyCurrentCode()">Copy</button>
+              </div>
+              <pre><code>${esc(d.code[state.activeLang])}</code></pre>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLab() {
+      const c = state.activeCipher;
+      const isEnc = state.lab.direction === 'encrypt';
+      let keyHtml = '';
+      let res = { output: '', steps: [] };
+
+      if (c === 'caesar') {
+        const k = state.lab.caesarKey;
+        res = runCaesar(state.lab.text, k, isEnc);
+        keyHtml = `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+              <label class="field-label" style="margin:0;">Shift Key (k = 0 to 25)</label>
+              <span class="mono" style="font-weight:700; color:var(--primary); font-size:0.9rem;">k = ${k}</span>
+            </div>
+            <div style="display:flex; gap:0.75rem; align-items:center;">
+              <input type="range" min="0" max="25" value="${k}" oninput="setCaesarKey(this.value)" style="flex:1; accent-color:var(--primary);" />
+              <input type="number" min="0" max="25" value="${k}" oninput="setCaesarKey(this.value)" class="mono" style="width:78px; text-align:center;" />
+            </div>
+            <div class="alpha-strip-wrap">
+              <div class="alpha-strip mono">
+                ${ALPHABET.split('').map((ch, i) => `
+                  <div class="alpha-cell">
+                    <div class="top">${ch}</div>
+                    <div class="bot">${ALPHABET[(i + k) % 26]}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (c === 'monoalphabetic') {
+        res = runMono(state.lab.text, state.lab.monoKey, isEnc);
+        keyHtml = `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+              <label class="field-label" style="margin:0;">26-Letter Key Permutation</label>
+              <button class="btn-small" onclick="randomizeMono()">Randomize</button>
+            </div>
+            <input type="text" maxlength="26" value="${state.lab.monoKey}" oninput="setMonoKey(this.value)" class="mono" style="letter-spacing:0.12em; text-transform:uppercase;" />
+            <div class="mono" style="font-size:0.76rem; color:var(--text-subtle); margin-top:0.35rem;">Normalized key: ${res.cleanKey}</div>
+          </div>
+        `;
+      } else if (c === 'affine') {
+        const validA = [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25];
+        res = runAffine(state.lab.text, state.lab.affineA, state.lab.affineB, isEnc);
+        keyHtml = `
+          <div class="grid-2" style="margin:0;">
+            <div>
+              <label class="field-label">Multiplier a (coprime to 26)</label>
+              <select onchange="setAffineA(this.value)" class="mono">
+                ${validA.map(v => `<option value="${v}" ${v === state.lab.affineA ? 'selected' : ''}>a = ${v} (a⁻¹ = ${modInverse(v, 26)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Shift b (0 to 25)</label>
+              <input type="number" min="0" max="25" value="${state.lab.affineB}" oninput="setAffineB(this.value)" class="mono" />
+            </div>
+          </div>
+        `;
+      } else if (c === 'playfair') {
+        res = runPlayfair(state.lab.text, state.lab.playfairKey, isEnc);
+        keyHtml = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+            <div style="flex:1; min-width:220px;">
+              <label class="field-label">Keyword (I &amp; J merged)</label>
+              <input type="text" value="${state.lab.playfairKey}" oninput="setPlayfairKey(this.value)" class="mono" style="text-transform:uppercase;" />
+              <p class="muted-note" style="margin-top:0.4rem; margin-bottom:0;">Duplicate letters in a pair insert 'X'; odd length pads with 'X'.</p>
+            </div>
+            <div>
+              <label class="field-label">5×5 Key Matrix</label>
+              <div class="pf-grid mono">
+                ${res.grid.flat().map(cell => `<div class="pf-cell">${cell === 'I' ? 'I/J' : cell}</div>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (c === 'hill') {
+        const K = state.lab.hillK;
+        res = runHill(state.lab.text, K, isEnc);
+        keyHtml = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+            <div>
+              <label class="field-label">2×2 Invertible Key Matrix K (mod 26)</label>
+              <div class="hill-grid mono">
+                <input type="number" value="${K[0][0]}" oninput="setHillK(0,0,this.value)" />
+                <input type="number" value="${K[0][1]}" oninput="setHillK(0,1,this.value)" />
+                <input type="number" value="${K[1][0]}" oninput="setHillK(1,0,this.value)" />
+                <input type="number" value="${K[1][1]}" oninput="setHillK(1,1,this.value)" />
+              </div>
+            </div>
+            <div class="box mono" style="font-size:0.82rem; border-color:${res.error ? 'var(--danger)' : 'var(--border)'};">
+              <div>det(K) mod 26 = <strong>${res.det}</strong></div>
+              <div>gcd(${res.det}, 26) = <strong style="color:${res.error ? 'var(--danger)' : 'var(--success)'};">${gcd(res.det, 26)}</strong></div>
+              <div>det(K)⁻¹ mod 26 = <strong>${res.dInv ?? 'None'}</strong></div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <section class="card">
+          <div class="lab-header">
+            <div>
+              <h3 style="font-size:1.05rem; font-weight:700;">Interactive Cipher Lab</h3>
+              <p style="font-size:0.84rem; color:var(--text-muted);">Test live encryption and decryption with character-level breakdown.</p>
+            </div>
+            <div class="seg-control">
+              <button class="seg-btn ${isEnc ? 'active' : ''}" onclick="setDirection('encrypt')">Encrypt</button>
+              <button class="seg-btn ${!isEnc ? 'active' : ''}" onclick="setDirection('decrypt')">Decrypt</button>
+            </div>
+          </div>
+
+          <div class="box" style="margin-bottom:1rem;">
+            ${keyHtml}
+          </div>
+
+          <div class="grid-2" style="margin-top:0;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                <label class="field-label" style="margin:0;">${isEnc ? 'Plaintext Input' : 'Ciphertext Input'}</label>
+                <button class="btn-small" onclick="swapLab()">Swap Output → Input</button>
+              </div>
+              <textarea id="lab-in" rows="4" oninput="setLabText(this.value)" class="mono">${esc(state.lab.text)}</textarea>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                <label class="field-label" style="margin:0;">${isEnc ? 'Ciphertext Output' : 'Decrypted Output'}</label>
+                <button class="btn-small" onclick="copyText(document.getElementById('lab-out').value)">Copy</button>
+              </div>
+              <textarea id="lab-out" rows="4" readonly class="mono" style="color:${res.error ? 'var(--danger)' : 'var(--success)'};">${esc(res.output)}</textarea>
+            </div>
+          </div>
+
+          <div style="margin-top:0.5rem;">
+            <label class="field-label">Step-by-Step Transformation (${res.steps.length} operations)</label>
+            <div class="chips-wrap mono">
+              ${res.steps.length > 0
+                ? res.steps.slice(0, 60).map(st => `
+                  <span class="chip">
+                    <span>${st.inChar}</span>
+                    <span>→</span>
+                    <span class="out">${st.outChar}</span>
+                    <span class="detail">${st.detail}</span>
+                  </span>
+                `).join('')
+                : `<span style="font-size:0.82rem; color:var(--text-subtle);">Enter alphabetic text above to inspect transformations.</span>`
+              }
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCryptanalysis() {
+      const ct = state.crypt.ciphertext;
+      const clean = ct.toUpperCase().replace(/[^A-Z]/g, '');
+      const n = clean.length;
+
+      const counts = {};
+      for (const ch of clean) counts[ch] = (counts[ch] || 0) + 1;
+      const obsFreq = {};
+      for (const ch of ALPHABET) obsFreq[ch] = n > 0 ? ((counts[ch] || 0) / n) * 100 : 0;
+
+      let solverHtml = '';
+      if (state.activeCipher === 'affine') {
+        const validA = [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25];
+        const all = [];
+        for (const a of validA) {
+          for (let b = 0; b < 26; b++) {
+            const dec = runAffine(ct, a, b, false).output;
+            all.push({ a, b, dec, score: englishChiSquared(dec) });
+          }
+        }
+        all.sort((x, y) => x.score - y.score);
+        const top12 = all.slice(0, 12);
+
+        solverHtml = `
+          <div style="margin-top:1.25rem;">
+            <h4 style="font-size:0.95rem; font-weight:700;">Affine Key-Space Solver (Top 12 of 312 Valid Keys)</h4>
+            <p style="font-size:0.82rem; color:var(--text-muted);">Ranked by Chi-Squared (χ²) distance from standard English letter frequencies.</p>
+            <div class="candidate-list mono">
+              ${top12.map((item, idx) => `
+                <div class="candidate-row ${idx === 0 && n > 0 ? 'best' : ''}">
+                  <div style="display:flex; align-items:center; gap:0.6rem; min-width:0;">
+                    <span class="key-pill">a=${item.a}, b=${item.b}</span>
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.dec)}</span>
+                  </div>
+                  <span style="font-size:0.75rem; color:var(--text-subtle);">χ² = ${isFinite(item.score) ? item.score.toFixed(1) : '—'}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.activeCipher === 'monoalphabetic') {
+        const { guess } = frequencyAttackMono(ct);
+        solverHtml = `
+          <div style="margin-top:1.25rem;">
+            <h4 style="font-size:0.95rem; font-weight:700;">Frequency-Assisted Substitution Approximation</h4>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.5rem;">Maps the most frequent ciphertext letters directly to English frequency order (E, T, A, O, I, N…).</p>
+            <textarea rows="3" readonly class="mono">${esc(guess)}</textarea>
+          </div>
+        `;
+      } else {
+        const candidates = [];
+        for (let k = 1; k <= 25; k++) {
+          const dec = runCaesar(ct, k, false).output;
+          candidates.push({ k, dec, score: englishChiSquared(dec) });
+        }
+        const bestK = [...candidates].sort((a, b) => a.score - b.score)[0]?.k;
+
+        solverHtml = `
+          <div style="margin-top:1.25rem;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+              <div>
+                <h4 style="font-size:0.95rem; font-weight:700;">Brute-Force Shift Solver (All 25 Keys)</h4>
+                <p style="font-size:0.82rem; color:var(--text-muted);">Lowest Chi-Squared (χ²) score indicates the closest statistical match to English.</p>
+              </div>
+              ${n > 0 ? `<span class="badge">Best Match: <strong>k = ${bestK}</strong></span>` : ''}
+            </div>
+            <div class="candidate-list mono">
+              ${candidates.map(item => {
+                const isBest = item.k === bestK && n > 0;
+                return `
+                  <div class="candidate-row ${isBest ? 'best' : ''}">
+                    <div style="display:flex; align-items:center; gap:0.6rem; min-width:0;">
+                      <span class="key-pill">k=${String(item.k).padStart(2, '0')}</span>
+                      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.dec)}</span>
+                    </div>
+                    <span style="font-size:0.75rem; color:${isBest ? 'var(--success)' : 'var(--text-subtle)'}; font-weight:${isBest ? '700' : '400'};">
+                      χ² = ${isFinite(item.score) ? item.score.toFixed(1) : '—'}
+                    </span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <section class="card">
+          <div style="margin-bottom:1rem;">
+            <h3 style="font-size:1.05rem; font-weight:700;">Cryptanalysis Workbench</h3>
+            <p style="font-size:0.84rem; color:var(--text-muted);">Compare ciphertext letter frequencies against standard English and run automated key recovery.</p>
+          </div>
+
+          <div style="margin-bottom:1.1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+              <label class="field-label" style="margin:0;">Ciphertext to Analyze</label>
+              <button class="btn-small" onclick="importFromLab()">Import Lab Output</button>
+            </div>
+            <textarea id="crypt-in" rows="3" oninput="setCryptText(this.value)" class="mono">${esc(ct)}</textarea>
+          </div>
+
+          <div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+              <label class="field-label" style="margin:0;">Letter Frequency Comparison (%)</label>
+              <div style="font-size:0.76rem; color:var(--text-muted); display:flex; gap:1rem;">
+                <span><span style="display:inline-block;width:9px;height:9px;background:var(--primary);border-radius:2px;margin-right:4px;"></span>Ciphertext</span>
+                <span><span style="display:inline-block;width:9px;height:9px;background:#94a3b8;border-radius:2px;margin-right:4px;"></span>Standard English</span>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <div class="freq-chart mono">
+                ${ALPHABET.split('').map(ch => {
+                  const cH = Math.min(100, (obsFreq[ch] / 16) * 100);
+                  const eH = Math.min(100, (ENGLISH_FREQ[ch] / 16) * 100);
+                  return `
+                    <div class="freq-col" title="${ch}: Cipher ${obsFreq[ch].toFixed(1)}% | English ${ENGLISH_FREQ[ch].toFixed(1)}%">
+                      <div class="freq-bars">
+                        <div class="bar-cipher" style="height:${cH}%"></div>
+                        <div class="bar-eng" style="height:${eH}%"></div>
+                      </div>
+                      <div class="freq-lbl">${ch}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          ${solverHtml}
+        </section>
+      `;
+    }
+
+    function render() {
+      const d = CIPHERS[state.activeCipher];
+      document.getElementById('cipher-name').textContent = d.name;
+      document.getElementById('cipher-desc').textContent = d.desc;
+      document.getElementById('meta-type').textContent = d.type;
+      document.getElementById('meta-keyspace').textContent = d.keySpace;
+      document.getElementById('meta-origin').textContent = d.origin;
+
+      document.querySelectorAll('.cipher-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cipher === state.activeCipher);
+      });
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.activeMode);
+      });
+
+      const vp = document.getElementById('viewport');
+      if (state.activeMode === 'tutorial') vp.innerHTML = renderTutorial();
+      else if (state.activeMode === 'lab') vp.innerHTML = renderLab();
+      else vp.innerHTML = renderCryptanalysis();
+    }
+
+    document.querySelectorAll('.cipher-tab').forEach(btn => {
+      btn.addEventListener('click', () => { state.activeCipher = btn.dataset.cipher; render(); });
+    });
+
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => { state.activeMode = btn.dataset.mode; render(); });
+    });
+
+    window.toggleAcc = (k) => { state.accordions[k] = !state.accordions[k]; render(); };
+    window.setLang = (l) => { state.activeLang = l; render(); };
+    window.copyCurrentCode = () => copyText(CIPHERS[state.activeCipher].code[state.activeLang]);
+    window.setDirection = (dir) => { state.lab.direction = dir; render(); };
+
+    window.setLabText = (val) => {
+      state.lab.text = val;
+      const el = document.activeElement;
+      const s = el?.selectionStart, e = el?.selectionEnd;
+      render();
+      const inp = document.getElementById('lab-in');
+      if (inp) { inp.focus(); if (typeof s === 'number') inp.setSelectionRange(s, e); }
+    };
+
+    window.swapLab = () => {
+      const out = document.getElementById('lab-out');
+      if (out) {
+        state.lab.text = out.value;
+        state.lab.direction = state.lab.direction === 'encrypt' ? 'decrypt' : 'encrypt';
+        render();
+      }
+    };
+
+    window.setCaesarKey = (v) => {
+      let n = parseInt(v, 10);
+      if (isNaN(n)) n = 0;
+      state.lab.caesarKey = Math.max(0, Math.min(25, n));
+      render();
+    };
+
+    window.setMonoKey = (v) => { state.lab.monoKey = v.toUpperCase(); render(); };
+    window.randomizeMono = () => {
+      const arr = ALPHABET.split('');
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      state.lab.monoKey = arr.join('');
+      render();
+    };
+
+    window.setAffineA = (v) => { state.lab.affineA = parseInt(v, 10) || 5; render(); };
+    window.setAffineB = (v) => {
+      let n = parseInt(v, 10);
+      if (isNaN(n)) n = 0;
+      state.lab.affineB = ((n % 26) + 26) % 26;
+      render();
+    };
+
+    window.setPlayfairKey = (v) => { state.lab.playfairKey = v.toUpperCase(); render(); };
+    window.setHillK = (r, c, v) => {
+      const n = parseInt(v, 10);
+      state.lab.hillK[r][c] = isNaN(n) ? 0 : n;
+      render();
+    };
+
+    window.setCryptText = (v) => {
+      state.crypt.ciphertext = v;
+      const el = document.activeElement;
+      const s = el?.selectionStart, e = el?.selectionEnd;
+      render();
+      const inp = document.getElementById('crypt-in');
+      if (inp) { inp.focus(); if (typeof s === 'number') inp.setSelectionRange(s, e); }
+    };
+
+    window.importFromLab = () => {
+      const c = state.activeCipher;
+      let out = '';
+      if (c === 'caesar') out = runCaesar(state.lab.text, state.lab.caesarKey, true).output;
+      else if (c === 'monoalphabetic') out = runMono(state.lab.text, state.lab.monoKey, true).output;
+      else if (c === 'affine') out = runAffine(state.lab.text, state.lab.affineA, state.lab.affineB, true).output;
+      else if (c === 'playfair') out = runPlayfair(state.lab.text, state.lab.playfairKey, true).output;
+      else if (c === 'hill') out = runHill(state.lab.text, state.lab.hillK, true).output;
+      state.crypt.ciphertext = out;
+      render();
+      showToast('Imported encrypted output');
+    };
+
+    render();
+  </script>
+</body>
+</html>
